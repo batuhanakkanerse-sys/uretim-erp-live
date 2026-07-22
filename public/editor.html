@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Uretim ERP - Live Editor</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; display:flex; flex-direction:column; height:100vh }
+    header { background:#333; color:#fff; padding:10px 16px }
+    textarea { flex:1; width:100%; box-sizing:border-box; padding:12px; font-family: monospace; font-size:13px }
+    .controls { padding:8px 12px; background:#f5f5f5; display:flex; gap:8px }
+    button { padding:8px 12px }
+    #status { margin-left:8px; color:#555 }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Uretim ERP — Canlı Düzenleyici</strong>
+  </header>
+  <div class="controls">
+    <button id="loadBtn">Yükle</button>
+    <button id="saveBtn">Kaydet</button>
+    <span id="status">Hazır</span>
+  </div>
+  <textarea id="editor" spellcheck="false"></textarea>
+
+  <script>
+    const editor = document.getElementById('editor');
+    const status = document.getElementById('status');
+
+    async function loadFile(){
+      status.textContent = 'Yükleniyor...';
+      try{
+        const r = await fetch('/file');
+        if(!r.ok) throw new Error(await r.text());
+        const txt = await r.text();
+        editor.value = txt;
+        status.textContent = 'Yüklendi';
+      }catch(e){ status.textContent = 'Hata: ' + e.message }
+    }
+
+    async function saveFile(){
+      status.textContent = 'Kaydediliyor...';
+      try{
+        const r = await fetch('/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ content: editor.value }) });
+        const j = await r.json();
+        if(!j.ok && j !== true) throw new Error(j.error || JSON.stringify(j));
+        status.textContent = j.git ? 'Kaydedildi (git commit yapıldı)' : 'Kaydedildi (git commit başarısız)';
+      }catch(e){ status.textContent = 'Hata: ' + e.message }
+    }
+
+    document.getElementById('loadBtn').addEventListener('click', loadFile);
+    document.getElementById('saveBtn').addEventListener('click', saveFile);
+
+    // otomatik yükle
+    loadFile();
+  </script>
+</body>
+</html>
